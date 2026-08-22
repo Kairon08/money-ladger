@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Money Ledger — Personal Finance Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#12181f;
+    --surface:#1a222c;
+    --surface-2:#212b37;
+    --text:#eef2ec;
+    --muted:#7c8794;
+    --accent:#4fd1a5;
+    --income:#6fd08c;
+    --expense:#ef6f6f;
+    --divider:#34404d;
+    --radius:10px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'IBM Plex Sans',sans-serif;
+    min-height:100vh;
+    padding:32px 16px 80px;
+    display:flex;
+    justify-content:center;
+  }
+  .app{width:100%;max-width:480px;}
+
+  header{margin-bottom:24px;}
+  .eyebrow{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--accent);
+    margin:0 0 6px;
+  }
+  h1{
+    font-size:26px;
+    font-weight:700;
+    margin:0;
+    letter-spacing:-0.01em;
+  }
+  .date-line{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    color:var(--muted);
+    margin-top:6px;
+  }
+
+  /* ===== Receipt (signature element) ===== */
+  .receipt-wrap{margin-bottom:20px;}
+  .receipt{
+    background:var(--surface);
+    padding:26px 22px 18px;
+    position:relative;
+  }
+  .receipt::before, .receipt::after{
+    content:"";
+    display:block;
+    position:absolute;
+    left:0;right:0;
+    height:10px;
+    background:
+      linear-gradient(-45deg, var(--bg) 6px, transparent 0),
+      linear-gradient(45deg, var(--bg) 6px, transparent 0);
+    background-size:14px 14px;
+    background-position:left top;
+  }
+  .receipt::before{top:-1px;}
+  .receipt::after{bottom:-1px;transform:rotate(180deg);}
+
+  .balance-label{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:.12em;
+    text-transform:uppercase;
+    color:var(--muted);
+    text-align:center;
+    margin-bottom:6px;
+  }
+  .balance-amount{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:40px;
+    font-weight:600;
+    text-align:center;
+    letter-spacing:-0.01em;
+    margin-bottom:16px;
+    word-break:break-all;
+  }
+  .balance-amount.negative{color:var(--expense);}
+
+  .receipt-totals{
+    display:flex;
+    justify-content:space-between;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:13px;
+    padding-top:14px;
+    border-top:1px dashed var(--divider);
+  }
+  .receipt-totals .col{text-align:center;flex:1;}
+  .receipt-totals .lbl{color:var(--muted);font-size:10px;letter-spacing:.1em;text-transform:uppercase;display:block;margin-bottom:4px;}
+  .receipt-totals .val.income{color:var(--income);}
+  .receipt-totals .val.expense{color:var(--expense);}
+
+  /* ===== Form ===== */
+  .panel{
+    background:var(--surface);
+    border-radius:var(--radius);
+    padding:18px;
+    margin-bottom:16px;
+  }
+  .panel h2{
+    font-size:13px;
+    font-family:'IBM Plex Mono',monospace;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    color:var(--muted);
+    margin:0 0 14px;
+  }
+  .type-toggle{
+    display:flex;
+    gap:8px;
+    margin-bottom:12px;
+  }
+  .type-toggle button{
+    flex:1;
+    padding:10px;
+    border-radius:8px;
+    border:1px solid var(--divider);
+    background:transparent;
+    color:var(--muted);
+    font-family:'IBM Plex Sans',sans-serif;
+    font-weight:600;
+    font-size:13px;
+    cursor:pointer;
+    transition:all .15s ease;
+  }
+  .type-toggle button.active[data-type="income"]{
+    background:rgba(111,208,140,.12);
+    border-color:var(--income);
+    color:var(--income);
+  }
+  .type-toggle button.active[data-type="expense"]{
+    background:rgba(239,111,111,.12);
+    border-color:var(--expense);
+    color:var(--expense);
+  }
+
+  .field{margin-bottom:12px;}
+  .field label{
+    display:block;
+    font-size:11px;
+    color:var(--muted);
+    margin-bottom:6px;
+    font-family:'IBM Plex Mono',monospace;
+    letter-spacing:.05em;
+  }
+  .field input, .field select{
+    width:100%;
+    background:var(--surface-2);
+    border:1px solid var(--divider);
+    border-radius:8px;
+    padding:11px 12px;
+    color:var(--text);
+    font-family:'IBM Plex Sans',sans-serif;
+    font-size:14px;
+    outline:none;
+  }
+  .field input:focus, .field select:focus{border-color:var(--accent);}
+  .field input[type="number"]{font-family:'IBM Plex Mono',monospace;}
+  .row2{display:flex;gap:10px;}
+  .row2 .field{flex:1;}
+
+  .submit-btn{
+    width:100%;
+    padding:13px;
+    border:none;
+    border-radius:8px;
+    background:var(--accent);
+    color:#0c1712;
+    font-weight:700;
+    font-size:14px;
+    cursor:pointer;
+    margin-top:4px;
+    transition:opacity .15s ease;
+  }
+  .submit-btn:hover{opacity:.88;}
+  .submit-btn:active{transform:scale(.99);}
+
+  /* ===== Filters ===== */
+  .filters{
+    display:flex;
+    gap:8px;
+    margin-bottom:14px;
+    overflow-x:auto;
+    padding-bottom:2px;
+  }
+  .filters button{
+    flex:none;
+    padding:7px 14px;
+    border-radius:20px;
+    border:1px solid var(--divider);
+    background:transparent;
+    color:var(--muted);
+    font-size:12px;
+    font-family:'IBM Plex Mono',monospace;
+    cursor:pointer;
+    white-space:nowrap;
+  }
+  .filters button.active{
+    background:var(--surface-2);
+    color:var(--text);
+    border-color:var(--text);
+  }
+
+  /* ===== Transactions list ===== */
+  .list-title{
+    font-size:13px;
+    font-family:'IBM Plex Mono',monospace;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    color:var(--muted);
+    margin:0 0 10px;
+  }
+  .tx-item{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:12px 4px;
+    border-bottom:1px dashed var(--divider);
+  }
+  .tx-item:last-child{border-bottom:none;}
+  .tx-left{display:flex;flex-direction:column;gap:3px;min-width:0;}
+  .tx-cat{font-size:14px;font-weight:600;}
+  .tx-meta{font-size:11px;color:var(--muted);font-family:'IBM Plex Mono',monospace;}
+  .tx-right{display:flex;align-items:center;gap:10px;flex:none;}
+  .tx-amount{font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:14px;white-space:nowrap;}
+  .tx-amount.income{color:var(--income);}
+  .tx-amount.expense{color:var(--expense);}
+  .tx-del{
+    background:none;
+    border:none;
+    color:var(--muted);
+    cursor:pointer;
+    font-size:16px;
+    padding:2px 4px;
+    line-height:1;
+  }
+  .tx-del:hover{color:var(--expense);}
+
+  .empty-state{
+    text-align:center;
+    padding:36px 12px;
+    color:var(--muted);
+    font-size:13px;
+  }
+
+  /* ===== Category bars ===== */
+  .bar-row{margin-bottom:10px;}
+  .bar-top{
+    display:flex;
+    justify-content:space-between;
+    font-size:12px;
+    margin-bottom:5px;
+  }
+  .bar-top .name{color:var(--text);}
+  .bar-top .amt{font-family:'IBM Plex Mono',monospace;color:var(--muted);}
+  .bar-track{
+    height:6px;
+    background:var(--surface-2);
+    border-radius:3px;
+    overflow:hidden;
+  }
+  .bar-fill{
+    height:100%;
+    background:var(--accent);
+    border-radius:3px;
+  }
+
+  .footer-actions{
+    display:flex;
+    gap:10px;
+    margin-top:6px;
+  }
+  .footer-actions button{
+    flex:1;
+    padding:10px;
+    border-radius:8px;
+    border:1px solid var(--divider);
+    background:transparent;
+    color:var(--muted);
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:.05em;
+    cursor:pointer;
+  }
+  .footer-actions button:hover{border-color:var(--text);color:var(--text);}
+  #importFile{display:none;}
+
+  @media (prefers-reduced-motion: reduce){
+    *{transition:none !important;}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <p class="eyebrow">Money Ledger</p>
+    <h1>Personal Finance</h1>
+    <p class="date-line" id="todayLine"></p>
+  </header>
+
+  <div class="receipt-wrap">
+    <div class="receipt">
+      <p class="balance-label">Current balance</p>
+      <p class="balance-amount" id="balanceAmount">$0</p>
+      <div class="receipt-totals">
+        <div class="col">
+          <span class="lbl">Income</span>
+          <span class="val income" id="totalIncome">0</span>
+        </div>
+        <div class="col">
+          <span class="lbl">Expenses</span>
+          <span class="val expense" id="totalExpense">0</span>
+        </div>
+        <div class="col">
+          <span class="lbl">Entries</span>
+          <span class="val" id="totalCount">0</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Add new entry</h2>
+    <div class="type-toggle">
+      <button type="button" data-type="income" class="active">Income</button>
+      <button type="button" data-type="expense">Expense</button>
+    </div>
+    <form id="txForm">
+      <div class="row2">
+        <div class="field">
+          <label for="amount">Amount ($)</label>
+          <input type="number" id="amount" placeholder="0" min="0" step="1" required>
+        </div>
+        <div class="field">
+          <label for="date">Date</label>
+          <input type="date" id="date" required>
+        </div>
+      </div>
+      <div class="field">
+        <label for="category">Category</label>
+        <select id="category"></select>
+      </div>
+      <div class="field">
+        <label for="note">Note (optional)</label>
+        <input type="text" id="note" placeholder="e.g. groceries, taxi...">
+      </div>
+      <button type="submit" class="submit-btn">Add</button>
+    </form>
+  </div>
+
+  <div class="panel" id="statsPanel" style="display:none;">
+    <h2>Expenses by category</h2>
+    <div id="categoryBars"></div>
+  </div>
+
+  <div class="panel">
+    <div class="filters" id="filterBar">
+      <button data-filter="all" class="active">All</button>
+      <button data-filter="income">Income</button>
+      <button data-filter="expense">Expense</button>
+    </div>
+    <p class="list-title">Transactions</p>
+    <div id="txList"></div>
+  </div>
+
+  <div class="footer-actions">
+    <button id="exportBtn">Export (JSON)</button>
+    <button id="importBtn">Import</button>
+    <button id="clearBtn">Clear all</button>
+  </div>
+  <input type="file" id="importFile" accept="application/json">
+</div>
+
+<script>
+(function(){
+  const STORAGE_KEY = 'pulCheki_transactions';
+  const CATEGORIES = {
+    income: ['Salary', 'Freelance', 'Gift', 'Other income'],
+    expense: ['Food', 'Transport', 'Utilities', 'Entertainment', 'Clothing', 'Health', 'Education', 'Other expense']
+  };
+
+  let state = { type: 'income', filter: 'all' };
+  let transactions = load();
+
+  function load(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : [];
+    }catch(e){ return []; }
+  }
+  function save(){
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
+  }
+  function fmt(n){
+    return Number(n).toLocaleString('en-US');
+  }
+
+  // ---- init date + category options ----
+  const dateInput = document.getElementById('date');
+  dateInput.value = new Date().toISOString().slice(0,10);
+  document.getElementById('todayLine').textContent = new Date().toLocaleDateString('en-US', {year:'numeric', month:'long', day:'numeric'});
+
+  function populateCategories(){
+    const sel = document.getElementById('category');
+    sel.innerHTML = '';
+    CATEGORIES[state.type].forEach(c=>{
+      const opt = document.createElement('option');
+      opt.value = c; opt.textContent = c;
+      sel.appendChild(opt);
+    });
+  }
+  populateCategories();
+
+  // ---- type toggle ----
+  document.querySelectorAll('.type-toggle button').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      document.querySelectorAll('.type-toggle button').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      state.type = btn.dataset.type;
+      populateCategories();
+    });
+  });
+
+  // ---- filter bar ----
+  document.querySelectorAll('#filterBar button').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      document.querySelectorAll('#filterBar button').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      state.filter = btn.dataset.filter;
+      render();
+    });
+  });
+
+  // ---- form submit ----
+  document.getElementById('txForm').addEventListener('submit', (e)=>{
+    e.preventDefault();
+    const amount = parseFloat(document.getElementById('amount').value);
+    if(!amount || amount <= 0) return;
+    const tx = {
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2,6),
+      type: state.type,
+      amount: amount,
+      category: document.getElementById('category').value,
+      note: document.getElementById('note').value.trim(),
+      date: document.getElementById('date').value
+    };
+    transactions.unshift(tx);
+    save();
+    document.getElementById('amount').value = '';
+    document.getElementById('note').value = '';
+    render();
+  });
+
+  // ---- delete ----
+  document.getElementById('txList').addEventListener('click', (e)=>{
+    const btn = e.target.closest('.tx-del');
+    if(!btn) return;
+    const id = btn.dataset.id;
+    transactions = transactions.filter(t=>t.id !== id);
+    save();
+    render();
+  });
+
+  // ---- export / import / clear ----
+  document.getElementById('exportBtn').addEventListener('click', ()=>{
+    const blob = new Blob([JSON.stringify(transactions, null, 2)], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'money-ledger-backup.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  document.getElementById('importBtn').addEventListener('click', ()=>{
+    document.getElementById('importFile').click();
+  });
+  document.getElementById('importFile').addEventListener('change', (e)=>{
+    const file = e.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev)=>{
+      try{
+        const data = JSON.parse(ev.target.result);
+        if(Array.isArray(data)){
+          transactions = data;
+          save();
+          render();
+        }
+      }catch(err){
+        alert('Invalid file format.');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  });
+
+  document.getElementById('clearBtn').addEventListener('click', ()=>{
+    if(confirm('Delete all entries? This action cannot be undone.')){
+      transactions = [];
+      save();
+      render();
+    }
+  });
+
+  // ---- render ----
+  function render(){
+    const income = transactions.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);
+    const expense = transactions.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
+    const balance = income - expense;
+
+    const balEl = document.getElementById('balanceAmount');
+    balEl.textContent = "$" + fmt(balance);
+    balEl.classList.toggle('negative', balance < 0);
+
+    document.getElementById('totalIncome').textContent = fmt(income);
+    document.getElementById('totalExpense').textContent = fmt(expense);
+    document.getElementById('totalCount').textContent = transactions.length;
+
+    // category bars (expenses only)
+    const statsPanel = document.getElementById('statsPanel');
+    const byCat = {};
+    transactions.filter(t=>t.type==='expense').forEach(t=>{
+      byCat[t.category] = (byCat[t.category]||0) + t.amount;
+    });
+    const catEntries = Object.entries(byCat).sort((a,b)=>b[1]-a[1]);
+    if(catEntries.length){
+      statsPanel.style.display = '';
+      const max = catEntries[0][1];
+      document.getElementById('categoryBars').innerHTML = catEntries.map(([name,amt])=>`
+        <div class="bar-row">
+          <div class="bar-top"><span class="name">${escapeHtml(name)}</span><span class="amt">${fmt(amt)}</span></div>
+          <div class="bar-track"><div class="bar-fill" style="width:${(amt/max*100).toFixed(0)}%"></div></div>
+        </div>
+      `).join('');
+    } else {
+      statsPanel.style.display = 'none';
+    }
+
+    // list
+    let list = transactions;
+    if(state.filter !== 'all') list = list.filter(t=>t.type===state.filter);
+
+    const listEl = document.getElementById('txList');
+    if(!list.length){
+      listEl.innerHTML = '<div class="empty-state">No entries yet. Add your first one using the form above.</div>';
+      return;
+    }
+    listEl.innerHTML = list.map(t=>`
+      <div class="tx-item">
+        <div class="tx-left">
+          <span class="tx-cat">${escapeHtml(t.category)}</span>
+          <span class="tx-meta">${t.date}${t.note ? ' · ' + escapeHtml(t.note) : ''}</span>
+        </div>
+        <div class="tx-right">
+          <span class="tx-amount ${t.type}">${t.type==='income' ? '+' : '−'}${fmt(t.amount)}</span>
+          <button class="tx-del" data-id="${t.id}" aria-label="Delete">✕</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function escapeHtml(str){
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>
